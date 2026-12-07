@@ -17,7 +17,7 @@
     button{width:100%;margin-top:19px;padding:13px;border:1px solid rgba(103,213,150,.45);border-radius:11px;color:white;background:linear-gradient(180deg,#34b96f,#258c55);box-shadow:0 10px 22px rgba(25,121,70,.24);font-weight:800;font-size:15px;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.message{margin-top:17px;padding:12px;border-radius:10px;background:rgba(47,139,232,.12);color:#cfe7ff;line-height:1.5}.message.error{background:rgba(239,108,117,.12);color:#ffd3d6}.message.success{background:rgba(53,182,111,.13);color:#c9f5dc}
     .file-block{margin-top:16px}.file-label{display:block;color:#cad9eb;font-size:14px;font-weight:700}.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.pick-btn{display:flex;align-items:center;justify-content:center;margin:0;padding:13px;border:1px solid #4fa3f3;border-radius:10px;background:rgba(47,139,232,.14);color:#eef6ff;font-size:15px;font-weight:700;cursor:pointer}.pick-btn:hover{background:rgba(47,139,232,.24)}.file-name{display:block;margin-top:8px;color:var(--muted);font-size:13px;word-break:break-all}
     .file-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}.file-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;color:#cad9eb}.file-list li.empty{border:0;padding:0;color:var(--muted)}.file-list span{min-width:0;overflow-wrap:anywhere}.remove-file{width:auto;margin:0;padding:6px 10px;border:1px solid rgba(239,108,117,.5);border-radius:8px;background:rgba(239,108,117,.12);box-shadow:none;font-size:12px;color:#ffd3d6}.confirm.partial{color:#ffbf7a}
-    .lost{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:12px;background:rgba(4,12,25,.35)}.lost h2{margin:0 0 6px;font-size:16px}.lost .steps{margin:0 0 4px;padding-left:20px;color:var(--muted);font-size:14px;line-height:1.5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.field{margin-top:12px}.field label{margin:0}.field input:read-only{color:var(--muted)}.secondary{border-color:#4fa3f3;background:rgba(47,139,232,.18);box-shadow:none}
+    .count{display:block;margin-top:4px;color:var(--muted);font-size:12px;font-weight:400}.count.ok{color:#9be3b8}.lost{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:12px;background:rgba(4,12,25,.35)}.lost h2{margin:0 0 6px;font-size:16px}.lost .steps{margin:0 0 4px;padding-left:20px;color:var(--muted);font-size:14px;line-height:1.5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.field{margin-top:12px}.field label{margin:0}.field input:read-only{color:var(--muted)}.secondary{border-color:#4fa3f3;background:rgba(47,139,232,.18);box-shadow:none}
     @media (max-width:520px){.shell{padding:22px}.grid{grid-template-columns:1fr}}
     [hidden]{display:none!important}
   </style>
@@ -59,7 +59,12 @@
           <div class="field"><label for="lostPlace">Luogo</label><input id="lostPlace" maxlength="80" value="Palermo"></div>
           <div class="field"><label for="lostDate">Data</label><input id="lostDate" type="date"></div>
         </div>
+        <div class="field"><label for="lostReason">Motivo dello smarrimento del DDT (obbligatorio)</label><textarea id="lostReason" maxlength="600" placeholder="Es.: il corriere non ha lasciato il DDT al momento della consegna"></textarea><small class="count" data-for="lostReason"></small></div>
         <button id="lostDownload" class="secondary" type="button">Scarica la dichiarazione da firmare (PDF)</button>
+      </div>
+      <label class="choice"><input type="radio" name="completionType" value="ARTICOLO"><span>Conferma pubblicazione articolo scientifico<small>Indica l’articolo pubblicato; l’allegato è facoltativo.</small></span></label>
+      <div id="articleBlock" class="lost" hidden>
+        <div class="field"><label for="articleText">Articolo pubblicato: titolo, rivista, DOI o link (obbligatorio)</label><textarea id="articleText" maxlength="2000" placeholder="Es.: Rossi M. et al., titolo dell’articolo, nome della rivista, 2026, DOI 10.xxxx"></textarea><small class="count" data-for="articleText"></small></div>
       </div>
       <div id="fileBlock" class="file-block"><span class="file-label" id="fileLabel">Documento DDT</span>
         <div class="pick">
@@ -97,7 +102,10 @@
       }
       /*SHARED-START*/
       const $=sel=>document.querySelector(sel);
-      const summary=$('#summary'),form=$('#form'),message=$('#message'),button=$('#submit'),fileBlock=$('#fileBlock'),confirmationLabel=$('#confirmationLabel'),lostBlock=$('#lostBlock'),fileLabel=$('#fileLabel');
+      const summary=$('#summary'),form=$('#form'),message=$('#message'),button=$('#submit'),fileBlock=$('#fileBlock'),confirmationLabel=$('#confirmationLabel'),lostBlock=$('#lostBlock'),fileLabel=$('#fileLabel'),articleBlock=$('#articleBlock');
+      const MIN_DETAIL=40;
+      const updateCount=el=>{const c=document.querySelector('.count[data-for="'+el.id+'"]');if(!c)return;const n=el.value.trim().length;c.textContent=n>=MIN_DETAIL?n+' caratteri':n+'/'+MIN_DETAIL+' caratteri minimi';c.classList.toggle('ok',n>=MIN_DETAIL)};
+      ['#lostReason','#articleText'].forEach(sel=>{const el=$(sel);el.addEventListener('input',()=>updateCount(el));updateCount(el)});
       const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
       const show=(text,type='')=>{message.textContent=text;message.className='message '+type;message.hidden=false};
       let chosenFiles=[];const fileList=$('#fileList'),partialBox=$('#partial'),partialBlock=$('#partialBlock');
@@ -108,9 +116,9 @@
       const currentType=()=>document.querySelector('input[name="completionType"]:checked')?.value||'PRODOTTO';
       function updateChoice(){
         const type=currentType();
-        fileBlock.hidden=type==='SERVIZIO';partialBlock.hidden=type!=='PRODOTTO';lostBlock.hidden=type!=='SMARRITO';
-        fileLabel.textContent=type==='SMARRITO'?'Dichiarazione firmata':'Documento DDT';
-        confirmationLabel.textContent=type==='PRODOTTO'?(partialBox.checked?'Confermo di aver ricevuto solo una parte della fornitura.':'Confermo il corretto funzionamento del prodotto.'):(type==='SMARRITO'?'Confermo quanto dichiarato nella dichiarazione di avvenuta consegna firmata.':'Confermo l’avvenuto espletamento/attivazione del servizio.');
+        fileBlock.hidden=type==='SERVIZIO';partialBlock.hidden=type!=='PRODOTTO';lostBlock.hidden=type!=='SMARRITO';articleBlock.hidden=type!=='ARTICOLO';
+        fileLabel.textContent=type==='SMARRITO'?'Dichiarazione firmata':type==='ARTICOLO'?'Allegato facoltativo (per esempio il PDF dell’articolo)':'Documento DDT';
+        confirmationLabel.textContent=type==='PRODOTTO'?(partialBox.checked?'Confermo di aver ricevuto solo una parte della fornitura.':'Confermo il corretto funzionamento del prodotto.'):(type==='SMARRITO'?'Confermo quanto dichiarato nella dichiarazione di avvenuta consegna firmata.':type==='ARTICOLO'?'Confermo l’avvenuta pubblicazione dell’articolo scientifico.':'Confermo l’avvenuto espletamento/attivazione del servizio.');
       }
       partialBox.addEventListener('change',updateChoice);
       document.querySelectorAll('input[name="completionType"]').forEach(input=>input.addEventListener('change',updateChoice));
@@ -118,9 +126,10 @@
       function fillLost(data){$('#lostCig').value=data.cig||'';$('#lostTitle').value=data.subject||'';$('#lostSupplier').value=data.supplier||'';$('#lostDate').value=today()}
       function saveBase64(file){const bytes=atob(file.base64),array=new Uint8Array(bytes.length);for(let i=0;i<bytes.length;i++)array[i]=bytes.charCodeAt(i);const url=URL.createObjectURL(new Blob([array],{type:file.mimeType||'application/pdf'}));const a=document.createElement('a');a.href=url;a.download=file.name||'dichiarazione.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000)}
       $('#lostDownload').addEventListener('click',async event=>{
-        const b=event.currentTarget,fields={title:$('#lostTitle').value.trim(),fascicolo:$('#lostFascicolo').value.trim(),supplier:$('#lostSupplier').value.trim(),bolla:$('#lostBolla').value.trim(),bollaDate:$('#lostBollaDate').value,status:$('#lostStatus').value,place:$('#lostPlace').value.trim(),date:$('#lostDate').value};
+        const b=event.currentTarget,fields={title:$('#lostTitle').value.trim(),fascicolo:$('#lostFascicolo').value.trim(),supplier:$('#lostSupplier').value.trim(),bolla:$('#lostBolla').value.trim(),bollaDate:$('#lostBollaDate').value,status:$('#lostStatus').value,reason:$('#lostReason').value.trim(),place:$('#lostPlace').value.trim(),date:$('#lostDate').value};
         if(!fields.bolla||!fields.bollaDate){show('Inserisci numero e data della bolla di accompagnamento.','error');return}
         if(!fields.status){show('Scegli se il materiale è regolarmente pervenuto oppure consegnato ed installato.','error');return}
+        if(fields.reason.length<MIN_DETAIL){show('Spiega il motivo dello smarrimento del DDT (almeno '+MIN_DETAIL+' caratteri).','error');return}
         b.disabled=true;const label=b.textContent;b.textContent='Preparazione del PDF…';
         try{const file=await server('getLostDeclarationPdf',{token,fields});saveBase64(file);show('Dichiarazione scaricata. Firmala e caricala qui sotto come «Dichiarazione firmata».','success')}
         catch(error){show(error.message,'error')}
@@ -141,19 +150,22 @@
         event.preventDefault();
         const completionType=currentType(),partial=completionType==='PRODOTTO'&&partialBox.checked,confirmed=$('#confirmed').checked;
         if(completionType==='PRODOTTO'&&!chosenFiles.length){show('Per il prodotto è necessario caricare almeno un file DDT.','error');return}
+        const detail=completionType==='SMARRITO'?$('#lostReason').value.trim():completionType==='ARTICOLO'?$('#articleText').value.trim():'';
+        if(completionType==='SMARRITO'&&detail.length<MIN_DETAIL){show('Spiega il motivo dello smarrimento del DDT (almeno '+MIN_DETAIL+' caratteri).','error');return}
+        if(completionType==='ARTICOLO'&&detail.length<MIN_DETAIL){show('Descrivi l’articolo pubblicato (almeno '+MIN_DETAIL+' caratteri).','error');return}
         if(completionType==='SMARRITO'&&!chosenFiles.length){show('Carica la dichiarazione di avvenuta consegna firmata.','error');return}
         if(!confirmed){show('Spunta la conferma prima di procedere.','error');return}
         button.disabled=true;button.textContent='Registrazione in corso…';
         try{
           const files=await Promise.all(chosenFiles.map(asPayload));
-          await server('uploadDdtFromLink',{token,completionType,confirmed:true,partial,file:null,files,note:$('#note').value.trim()});
+          await server('uploadDdtFromLink',{token,completionType,confirmed:true,partial,detail,file:null,files,note:$('#note').value.trim()});
           if(partial){
             chosenFiles=[];renderFiles();partialBox.checked=false;$('#confirmed').checked=false;$('#note').value='';updateChoice();
             button.disabled=false;button.textContent='Registra adempimento';
             show('DDT parziale registrato. Quando riceverai il resto della fornitura, apri di nuovo questo link e carica il DDT finale.','success');return;
           }
           form.hidden=true;
-          show(completionType==='SERVIZIO'?'Espletamento/attivazione del servizio confermato. I promemoria sono stati sospesi.':(completionType==='SMARRITO'?'Dichiarazione di avvenuta consegna ricevuta. I promemoria sono stati sospesi.':'DDT ricevuto e corretto funzionamento confermato. I promemoria sono stati sospesi.'),'success');
+          show(completionType==='SERVIZIO'?'Espletamento/attivazione del servizio confermato. I promemoria sono stati sospesi.':(completionType==='SMARRITO'?'Dichiarazione di avvenuta consegna ricevuta. I promemoria sono stati sospesi.':completionType==='ARTICOLO'?'Pubblicazione dell’articolo scientifico confermata. I promemoria sono stati sospesi.':'DDT ricevuto e corretto funzionamento confermato. I promemoria sono stati sospesi.'),'success');
         }catch(error){show(error.message,'error');button.disabled=false;button.textContent='Registra adempimento'}
       });
       /*SHARED-END*/
